@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>倒水分色</title>
+<meta name="claude:search" content="倒水分色是一款益智遊戲:點一支玻璃試管,再點另一支,把同色的水倒過去,直到每支只剩一種顏色。類似 Water Sort Puzzle、Ball Sort。深色星空背景,聖誕風格紅色標題,玻璃質感試管與倒水動畫,可復原、重來、下一關。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#0f1020;--fg:#f6f3ff;--muted:#a7a4c6;--btn:#2b2c50;--red:#d92b38;--gold:#ffd84d;--w:clamp(38px,11.5vw,54px);
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0f1020;--fg:#f6f3ff}}
+:root[data-theme="dark"]{--bg:#0f1020;--fg:#f6f3ff}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+body{margin:0;min-height:100%;color:var(--fg);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;
+  background-color:var(--bg);
+  background-image:radial-gradient(2px 2px at 20px 30px,rgba(255,255,255,.7),transparent),radial-gradient(1.5px 1.5px at 90px 120px,rgba(255,255,255,.5),transparent),radial-gradient(2px 2px at 160px 70px,rgba(255,255,255,.6),transparent),radial-gradient(1.5px 1.5px at 130px 180px,rgba(255,255,255,.4),transparent),radial-gradient(circle at 50% -10%,#2f1d52,#0f1020 62%);
+  background-size:200px 200px,200px 200px,200px 200px,200px 200px,auto}
+.banner{width:100%;background:linear-gradient(#e8414b,#b01f2a);text-align:center;padding:14px 0 20px;border-radius:0 0 50% 50%/0 0 20px 20px;box-shadow:0 8px 20px rgba(0,0,0,.45);position:relative}
+h1{margin:0;font-size:26px;font-weight:800;letter-spacing:.1em;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.lv{display:inline-block;margin-top:6px;padding:2px 14px;border-radius:999px;background:rgba(0,0,0,.25);font-size:14px;color:#ffe9ea}
+#msg{margin-top:16px;min-height:24px;color:var(--muted);font-size:15px;text-align:center}
+#board{display:flex;flex-wrap:wrap;justify-content:center;gap:34px 18px;padding:34px 18px 24px;max-width:520px}
+.tube{position:relative;width:var(--w);height:calc(var(--w)*3.7);transition:transform .32s cubic-bezier(.3,.8,.3,1);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tube.sel{transform:translateY(-16px)}
+.tube:focus-visible{outline:3px solid #fff;outline-offset:6px;border-radius:8px}
+.rim{position:absolute;left:-4px;right:-4px;top:0;height:11px;border-radius:6px;background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.15));border:2px solid rgba(255,255,255,.75);z-index:2}
+.body{position:absolute;inset:9px 0 0 0;border:2.5px solid rgba(255,255,255,.7);border-top:0;border-radius:0 0 calc(var(--w)/2) calc(var(--w)/2);background:rgba(255,255,255,.07);display:flex;flex-direction:column-reverse;overflow:hidden;box-shadow:inset 0 0 12px rgba(255,255,255,.14),0 6px 14px rgba(0,0,0,.4)}
+.body::after{content:"";position:absolute;left:15%;top:6%;bottom:14%;width:13%;border-radius:8px;background:linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,.05));pointer-events:none}
+.seg{flex:0 0 25%;background-image:linear-gradient(90deg,rgba(0,0,0,.28),rgba(255,255,255,.22) 28%,rgba(0,0,0,.02) 60%,rgba(0,0,0,.34));box-shadow:inset 0 2px 0 rgba(255,255,255,.4)}
+.seg.in{animation:fill .35s ease-out}
+@keyframes fill{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+.tube.sel .body{box-shadow:0 0 18px rgba(255,255,255,.55),inset 0 0 12px rgba(255,255,255,.14)}
+.tube.done .body{border-color:var(--gold);box-shadow:0 0 16px rgba(255,216,77,.6),inset 0 0 12px rgba(255,255,255,.14)}
+.tube.done .rim{border-color:var(--gold)}
+.bar{display:flex;gap:12px;padding:4px 14px 28px}
+button{font:inherit;font-size:16px;color:var(--fg);background:var(--btn);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:12px 24px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+button:active{transform:translateY(2px);box-shadow:none}
+button:focus-visible{outline:3px solid #fff}
+button:disabled{opacity:.4}
+.win{position:fixed;inset:0;background:rgba(8,8,20,.82);display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;z-index:10;font-size:36px;font-weight:800}
+.win.show{display:flex}
+.win button{background:var(--red);font-weight:700;padding:14px 34px}
+@media (prefers-reduced-motion:reduce){.tube,.seg.in{transition:none;animation:none}}
+</style>
+</head>
+<body>
+<div class="banner"><h1>🎄 倒水分色 ⛄</h1><span class="lv" id="lv"></span></div>
+<div id="msg"></div>
+<div id="board"></div>
+<div class="bar">
+  <button id="undo">↶ 復原</button>
+  <button id="reset">↻ 重來</button>
+</div>
+<div class="win" id="win"><div>🎉 過關了!</div><button id="next">下一關</button></div>
+<script>
+const COLORS=["#ff4040","#ff9a1f","#ffe23d","#3ddc5a","#2fb0ff","#8a3dff","#ff5bd1","#19e3c4","#c48a56"];
+let level=1,tubes=[],hist=[],sel=-1,start=[],busy=false,lastT=-1,lastN=0;
+const els=[],board=document.getElementById("board");
+try{const s=localStorage.getItem("ws-level");if(s)level=Math.max(1,parseInt(s)||1)}catch(e){}
+
+function gen(lv){
+  const n=Math.min(3+Math.floor((lv+1)/2),COLORS.length);
+  const pool=[];
+  for(let c=0;c<n;c++)for(let i=0;i<4;i++)pool.push(c);
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  const t=[];
+  for(let i=0;i<n;i++)t.push(pool.slice(i*4,i*4+4));
+  t.push([],[]);
+  if(t.slice(0,n).some(full))return gen(lv);
+  return t;
+}
+function full(t){return t.length===4&&t.every(v=>v===t[0])}
+function canPour(a,b){
+  if(a===b||!tubes[a].length||tubes[b].length>=4)return false;
+  const c=tubes[a][tubes[a].length-1];
+  return !tubes[b].length||tubes[b][tubes[b].length-1]===c;
+}
+function doPour(a,b){
+  hist.push(JSON.stringify(tubes));
+  const c=tubes[a][tubes[a].length-1];
+  while(tubes[a].length&&tubes[a][tubes[a].length-1]===c&&tubes[b].length<4)tubes[b].push(tubes[a].pop());
+}
+function solved(){return tubes.every(t=>t.length===0||full(t))}
+
+function build(){
+  board.innerHTML="";els.length=0;
+  tubes.forEach((_,i)=>{
+    const d=document.createElement("div");
+    d.className="tube";d.tabIndex=0;d.setAttribute("role","button");d.setAttribute("aria-label","試管 "+(i+1));
+    d.innerHTML='<div class="rim"></div><div class="body"></div>';
+    d.onclick=()=>tap(i);
+    d.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();tap(i)}};
+    board.appendChild(d);els.push(d);
+  });
+}
+function update(){
+  document.getElementById("lv").textContent="第 "+level+" 關";
+  tubes.forEach((t,i)=>{
+    const e=els[i],body=e.lastChild;
+    body.innerHTML="";
+    t.forEach((c,k)=>{
+      const s=document.createElement("div");
+      s.className="seg"+(i===lastT&&k>=t.length-lastN?" in":"");
+      s.style.backgroundColor=COLORS[c];
+      body.appendChild(s);
+    });
+    e.className="tube"+(i===sel?" sel":"")+(full(t)?" done":"");
+    e.style.transform="";e.style.zIndex="";
+  });
+  document.getElementById("undo").disabled=!hist.length;
+}
+function animate(a,b,cb){
+  const ea=els[a],eb=els[b],ra=ea.getBoundingClientRect(),rb=eb.getBoundingClientRect();
+  const right=rb.left>ra.left;
+  const dx=rb.left-ra.left+(right?-ra.width*1.0:ra.width*1.0);
+  const dy=rb.top-ra.top-ra.height*0.42;
+  ea.classList.remove("sel");
+  ea.style.zIndex=5;
+  ea.style.transform="translate("+dx+"px,"+dy+"px) rotate("+(right?70:-70)+"deg)";
+  setTimeout(cb,480);
+}
+function tap(i){
+  if(busy||solved())return;
+  if(sel<0){if(tubes[i].length){sel=i;update()}return}
+  if(sel===i){sel=-1;update();return}
+  if(canPour(sel,i)){
+    const a=sel;sel=-1;busy=true;
+    animate(a,i,()=>{
+      const before=tubes[i].length;
+      doPour(a,i);
+      lastT=i;lastN=tubes[i].length-before;
+      busy=false;update();lastT=-1;
+      if(solved()){
+        document.getElementById("msg").textContent="";
+        document.getElementById("win").classList.add("show");
+        try{localStorage.setItem("ws-level",String(level+1))}catch(e){}
+      }
+    });
+  }else{sel=tubes[i].length?i:-1;update()}
+}
+function load(fresh){
+  if(fresh)start=gen(level);
+  tubes=JSON.parse(JSON.stringify(start));hist=[];sel=-1;busy=false;
+  document.getElementById("msg").textContent="點一支試管,再點另一支來倒水";
+  document.getElementById("win").classList.remove("show");
+  build();update();
+}
+document.getElementById("undo").onclick=()=>{if(hist.length&&!busy){tubes=JSON.parse(hist.pop());sel=-1;update()}};
+document.getElementById("reset").onclick=()=>{if(!busy)load(false)};
+document.getElementById("next").onclick=()=>{level++;load(true)};
+load(true);
+</script>
+</body>
+</html>
